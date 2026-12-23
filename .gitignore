@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.runtime/
+mineshop-screen-word-hit.txt
+state/manifest.json

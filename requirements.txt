@@ -1,0 +1,5 @@
+# Python 3.10–3.12; NVIDIA CUDA GPU required
+numpy
+numba>=0.61
+requests
+bip-utils

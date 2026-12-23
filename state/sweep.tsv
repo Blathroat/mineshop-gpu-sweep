@@ -1,0 +1,5 @@
+index	word	arrangements	checksum_valid	seconds	result
+0	able	348228000	21756123	1526.3	no_match
+1	about	348228000	21757777	1527.3	no_match
+2	access	348228000	21770353	1527.5	no_match
+3	actual	348228000	21767585	1527.8	no_match
