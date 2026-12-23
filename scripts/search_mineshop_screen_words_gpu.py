@@ -7,6 +7,7 @@ import itertools
 import json
 import math
 import os
+import shutil
 from pathlib import Path
 import sys
 import time
@@ -24,6 +25,7 @@ SCREEN_PATH = DATA_DIR / "video-onscreen-words.json"
 WORDLIST_PATH = DATA_DIR / "bip39" / "english.txt"
 SEARCH_DIR = PROJECT / "state"
 LOG_PATH = SEARCH_DIR / "sweep.tsv"
+BACKUP_LOG_PATH = PROJECT.parent / "mineshop-sweep-state-backup.tsv"
 MANIFEST_PATH = SEARCH_DIR / "manifest.json"
 HIT_PATH = PROJECT / "mineshop-screen-word-hit.txt"
 VENDOR_CU = PROJECT / "vendor" / "bip39_passphrase_engine.cu"
@@ -545,6 +547,11 @@ def run_search_range(module, buffers, screen_word_count,
 
 
 def load_completed_words() -> set[str]:
+    if not LOG_PATH.exists() and BACKUP_LOG_PATH.exists():
+        SEARCH_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(BACKUP_LOG_PATH, LOG_PATH)
+    elif LOG_PATH.exists():
+        shutil.copyfile(LOG_PATH, BACKUP_LOG_PATH)
     if not LOG_PATH.exists():
         return set()
     lines = LOG_PATH.read_text(encoding="utf-8").splitlines()
@@ -720,12 +727,21 @@ def scan_all(module, configs, post_sets, words, screen_words, word_index,
         arrangement_count = finished if hit_ordinal is None else (hit_ordinal - start + 1)
         if hit_ordinal is None and arrangement_count != per_word:
             raise RuntimeError("word sweep stopped without a complete unit or confirmed hit")
+        SEARCH_DIR.mkdir(parents=True, exist_ok=True)
+        if not LOG_PATH.exists():
+            header = "index\tword\tarrangements\tchecksum_valid\tseconds\tresult\n"
+            LOG_PATH.write_text(header, encoding="utf-8")
+            if BACKUP_LOG_PATH.exists():
+                backup_text = BACKUP_LOG_PATH.read_text(encoding="utf-8")
+                if backup_text.startswith(header):
+                    LOG_PATH.write_text(backup_text, encoding="utf-8")
         with LOG_PATH.open("a", encoding="utf-8") as log:
             log.write(
                 f"{order_index}\t{word}\t{arrangement_count}\t{valid_total}\t"
                 f"{elapsed:.1f}\t{result}\n"
             )
             log.flush()
+        shutil.copyfile(LOG_PATH, BACKUP_LOG_PATH)
         finalize_manifest(screen_words)
         total_arrangements += arrangement_count
         total_valid += valid_total
